@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RotateCw, Droplet, Sparkles, Scissors, Package } from 'lucide-react'
 
@@ -522,7 +522,6 @@ const SideColumn = ({ cards = [], align = 'left' }) => {
 
 function App() {
   const [stage, setStage] = useState(1)
-  
   const [cultivationState, setCultivationState] = useState('sow') // 'sow', 'seed', 'sprout', 'seedling', 'sapling', 'young', 'tree'
   const [progress, setProgress] = useState(0)
   const [showDroplets, setShowDroplets] = useState(false)
@@ -539,16 +538,22 @@ function App() {
   const [growthPulse, setGrowthPulse] = useState(false)
   const [showAdminPanel, setShowAdminPanel] = useState(false)
   const [adminFeedback, setAdminFeedback] = useState([])
+  const [expandedImage, setExpandedImage] = useState(null)
   const [showPauseMoment, setShowPauseMoment] = useState(false)
   const [harvestReady, setHarvestReady] = useState(true)
-
-
+  // Slideshow state
+  const [showSlideshowPopup, setShowSlideshowPopup] = useState(false)
+  const [currentSlide, setCurrentSlide] = useState(0)
+  const [showSlideshow, setShowSlideshow] = useState(false)
   // User introduction state
   const [userName, setUserName] = useState('')
   const [hasStarted, setHasStarted] = useState(false)
   const [tempName, setTempName] = useState('')
+  // whether the start name input is focused (used to animate the human)
+  const [inputFocused, setInputFocused] = useState(false)
+  const nameInputRef = useRef(null)
   const [language, setLanguage] = useState('english') // 'english' or 'kannada'
-  
+  const smallImageSlides = ['ocr', 'qalert', 'shift-handover']
 
   // Translations
   const translations = {
@@ -579,8 +584,8 @@ function App() {
       fertilizeButton: " Fertilize",
       harvestButton: " Harvest",
       processButton: " Process",
-      trueCost: "The True Cost",
-      impactMessage: "Do you realize how the paper industry impacts our forests, water, air, and climate? Before you print, take a moment to reflect.",
+      trueCost: "The True Impact",
+      impactMessage: "Behind every sheet is years of growth, water, and energy — gone in moments. One stack alone consumes 80,000 liters of water and emits 45 kg of CO₂.\nBefore you print, take a moment to reflect.",
       adminPanel: "Admin Panel",
       feedbackTitle: "User Feedback",
       exportButton: "Export Feedback",
@@ -614,6 +619,9 @@ function App() {
       consumptionStats: "This stack consumed 80,000 L of water and released 45 kg CO₂.",
       chooseDigital: "Choose digital when possible. Use paper only when it truly matters.",
       measuresTaken: "Do you know the measures already taken in your plant?",
+      paperSavedPrefix: "We have saved",
+      paperSavedNumber: "~800,000",
+      paperSavedSuffix: "sheets of paper in 2025!",
       ocrTitle: "OCR",
       ocrDesc1: "Paper documents are scanned and stored digitally.",
       ocrDesc2: "This cuts most of the printing for record keeping.",
@@ -625,6 +633,7 @@ function App() {
       shiftHandoverDesc2: "Daily paper handover sheets are mostly removed.",
       shareIdeas: "Share Your Ideas",
       conserveQuestion: "How can your department conserve paper?",
+      ideaPlaceholder: "Have a thought on how your department could reduce paper? Let us know in the form!!",
       formTrouble: "Having trouble viewing the form?",
       openNewWindow: "Open in a new window",
       chipping: "Chipping...",
@@ -670,40 +679,30 @@ function App() {
       yearSingular: "year",
       yearPlural: "years",
       paperlessInitiative: "Paperless Initiative",
-      yearsToGrow: "Years to grow",
       forOneTree: "for one mature tree",
-
       avgWaterConsumed: "Avg. water consumed",
       toMakeStack: "to make a single stack",
-
       lifeImpacted: "Life impacted",
       countless: "Countless",
       birdsInsectsShade: "birds, insects, shade",
-
-      // Page 3 – planting dialogue
       plantingSeed: "I'm planting the seed now.",
-
       // Pause screen
-      pauseGrow: "It took",
+      pauseGrow: "It took ",
       pauseYears: "30 years to grow.",
       pauseGrowEnd: "to grow.",
-      pauseCut: "It took",
-      pauseSeconds: "30 seconds to cut.",
+      pauseCut: "It took ",
+      pauseSeconds: " 30 seconds to cut.",
       pauseCutEnd: "to cut.",
       treeMatureTitle: "After 30 years… mature 🌳",
       treeMatureDesc: "Decades of growth. A home, a shelter, a life force.",
-
       growthExplanation:
         "It takes almost 30 years for a tree to grow fully. This bar is those years in front of you.",
-
       keepForest: "Keep the forest standing.",
       choosePaperless: "Go paperless. Save trees. Sustain life.",
       everyPageTree:
         "Every page started as a tree. Feel that cost and choose to keep it alive.",
-
       beginJourney: "Begin the journey",
       continue: "Continue →",
-
       lifeBegins: "🌱 Life begins. The seed germinates.",
       seedlingGrows: "🌿 The seedling grows. Each day brings new challenges.",
       saplingYears: "🌳 Years pass. Still just a sapling. Patience is everything.",
@@ -711,82 +710,112 @@ function App() {
       twoDecades: "🌳 Two decades of growth. Still not ready.",
       almostMature: "🌴 Almost mature. So close...",
       decadesWaiting: "🌳 Decades of waiting. Almost there.",
+      knowMore: "Know More",
+      learnMoreTitle: "Learn More About Paperless Initiatives",
+      explorePaperless: "Explore Paperless Initiatives",
 
+      scopeTitle: "Paperless Factory @ NhP1 – Scope and Strategy",
+
+      trendTitle: "Paper Consumption Trend",
+      trendP3:
+        "Paper usage dropped from ~10 million sheets in 2018 to under 1 million by 2025, saving paper, water, energy, and costs.",
+
+      monthlyTitle: "Monthly Paper Usage and Savings - 2025",
+      monthlyP1:
+        "Blue bars show paper used, yellow bars show paper saved.",
+      monthlyP2:
+        "The target paper usage is 0.05 million sheets per month, but the actual average is about 0.07 million. This shows that more actions are needed to further reduce paper usage.",
+
+
+      statsTitle:
+        "Paper Savings Through Digital Projects (Quick Wins & Key Solutions)",
+      statsP1:
+        "The table highlights projects that reduced paper usage through digital solutions.",
+      statsP2:
+        "High-impact projects save thousands of sheets annually using simple tools.",
+      statsP3:
+        "Digitizing repeated activities offers the highest paper-reduction potential.",
+      back: "Back",
+      mfd:"For more details contact MFD1",
+
+      yesExplore: " Explore",
+      skip: "Skip"
     },
     kannada: {
-      welcomeBadge: "ಕಾಗದರಹಿತ ಅಭಿಯಾನಕ್ಕೆ ಸ್ವಾಗತ",
-      mainTitle: "ನಾವು ಇಲ್ಲಿ ಏಕೆ ಇದ್ದೇವೆ?",
-      mainSubtitle: "ಒಂದು ಕಾಗದದ ನಿಜವಾದ ಬೆಲೆಯನ್ನು ಅರಿಯಲು.",
-      introText: "ಒಂದು ಕಾಗದ ತಯಾರಿಸಲು ಬೇಕಾಗುವ ಸಂಪನ್ಮೂಲಗಳು ಮತ್ತು ಪರಿಶ್ರಮದ ಬಗ್ಗೆ ನಿಮಗೆ ತಿಳಿದಿದೆಯೇ?",
-      introDescription: "ಕೆಲವೇ ನಿಮಿಷಗಳಲ್ಲಿ, ನೀವು ಒಂದು ಮರವು ಹೇಗೆ ನಿಧಾನವಾಗಿ ಕಾಗದವಾಗುತ್ತದೆ ಮತ್ತು ಅದಕ್ಕೆ ಏನೆಲ್ಲಾ ಬೇಕಾಗುತ್ತದೆ ಎಂಬುದನ್ನು ನೋಡುತ್ತೀರಿ.",
-      nameLabel: "ಈ ಪ್ರಯಾಣವನ್ನು ಪ್ರಾರಂಭಿಸಲು ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ:",
+      welcomeBadge: "ಪೇಪರ್‌ಲೆಸ್ ಇನಿಶಿಯೇಟಿವ್‌ಗೆ ಸ್ವಾಗತ",
+      mainTitle: "ನಾವು ದಿನವೂ ಬಳಸುವ ವಸ್ತುಗಳು ಹೇಗೆ ತಯಾರಾಗುತ್ತವೆ ಅಂತ ಒಮ್ಮೆ ಯೋಚಿಸಿದ್ದೀರಾ?",
+      nameLabel: "ಈ ಪ್ರಯಾಣ ಆರಂಭಿಸಲು ನಿಮ್ಮ ಹೆಸರನ್ನು ಹಾಕಿ:",
       namePlaceholder: "ನಿಮ್ಮ ಹೆಸರು",
-      startButton: "ಪ್ರಯಾಣವನ್ನು ಪ್ರಾರಂಭಿಸಿ",
-      privacyNote: "ನಿಮ್ಮ ಹೆಸರು ಕೇವಲ ಈ ಅನುಭವದಲ್ಲಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ (ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳೀಯವಾಗಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ).",
-      chooseLanguage: "Choose Language / ಭಾಷೆ ಆಯ್ಕೆ ಮಾಡಿ",
+      startButton: "ಪ್ರಯಾಣ ಆರಂಭಿಸಿ",
+      privacyNote: "ನಿಮ್ಮ ಹೆಸರು ಈ ಅನುಭವದೊಳಗೆ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ (ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತದೆ).",
+      chooseLanguage: "ಭಾಷೆ ಆಯ್ಕೆ ಮಾಡಿ / Choose Language",
       english: "English",
       kannada: "ಕನ್ನಡ",
-      empathyTitle: "ಸಹಾನುಭೂತಿ",
+      empathyTitle: "ಅನುಭವ",
       empathyCaption: "ಕಾಡನ್ನು ಅನುಭವಿಸಿ",
       growthTitle: "ಬೆಳವಣಿಗೆ",
-      growthCaption: "ಬೆಳವಣಿಗೆ",
-      harvestTitle: "ಕಟಾವು",
+      growthCaption: "ಸಹನೆಯಿಂದ ಬೆಳೆಸಿ",
+      harvestTitle: "ಮರ ಕಡಿಯೋಣ",
       harvestCaption: "ಕಠಿಣ ನಿರ್ಧಾರ",
       processingTitle: "ಪ್ರಕ್ರಿಯೆ",
-      processingCaption: "ಉದ್ಯಮ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",
+      processingCaption: "ಪ್ರೊಡಕ್ಷನ್ ನಲ್ಲಿದೆ",
       impactTitle: "ಪರಿಣಾಮ",
       impactCaption: "ಪೇಪರ್‌ಲೆಸ್ ಆಯ್ಕೆ ಮಾಡಿ",
-      sowButton: "🌱 ಬೀಜ ಬಿತ್ತಿ",
+      sowButton: "🌱 ಬೀಜ ಹಾಕಿ",
       waterButton: "💧 ನೀರು",
       fertilizeButton: " ಗೊಬ್ಬರ ಹಾಕಿ",
-      harvestButton: "ಕಟಾವು",
-      processButton: "ಪ್ರಕ್ರಿಯೆ",
-      trueCost: "ನಿಜವಾದ ಬೆಲೆ",
-      impactMessage: "ಕಾಗದ ಉದ್ಯಮವು ನಮ್ಮ ಕಾಡು, ನೀರು, ಗಾಳಿ ಮತ್ತು ಹವಾಮಾನಕ್ಕೆ ಹೇಗೆ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ ಎಂದು ನೀವು ಅರಿತಿದ್ದೀರಾ?ಮುದ್ರಿಸುವ ಮೊದಲು ಒಂದು ಕ್ಷಣ ಯೋಚಿಸಿ.. ",
-      adminPanel: "ನಿರ್ವಾಹಕ ಪ್ಯಾನಲ್",
-      feedbackTitle: "ಬಳಕೆದಾರರ ಪ್ರತಿಕ್ರಿಯೆ",
-      exportButton: "ಪ್ರತಿಕ್ರಿಯೆ ರಫ್ತು ಮಾಡಿ",
-      clearButton: "ಎಲ್ಲಾ ಪ್ರತಿಕ್ರಿಯೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ",
-      confirmClear: "ಎಲ್ಲಾ ಪ್ರತಿಕ್ರಿಯೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಲು ನೀವು ಖಚಿತವಾಗಿ ಬಯಸುತ್ತೀರಾ? ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
-      feedbackPlaceholder: "ಈ ಅನುಭವದ ಬಗ್ಗೆ ನಿಮ್ಮ ಆಲೋಚನೆಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ...",
-      submitFeedback: "ಪ್ರತಿಕ್ರಿಯೆ ಸಲ್ಲಿಸಿ",
-      thankYou: "ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಗೆ ಧನ್ಯವಾದಗಳು!",
+      harvestButton: "ಮರ ಕಡಿಯೋಣ",
+      processButton: "ಪೇಪರ್ ಮಾಡೋ ಕೆಲಸ",
+      trueCost: "ಪರಿಣಾಮ",
+      impactMessage: "ಪ್ರತಿ ಪೇಪರ್ ಹಿಂದೆ ವರ್ಷಗಳ ಬೆಳವಣಿಗೆ, ನೀರು ಮತ್ತೆ ಶಕ್ತಿ ಇದೆ — ಆದ್ರೆ ಅದು ಮುಗಿಯೋದು ಒಂದೇ ಕ್ಷಣದಲ್ಲಿ. ಬರೀ ಒಂದು ಕಟ್ಟು ಪೇಪರ್ ಮಾಡೋಕೆ ೮೦,೦೦೦ ಲೀಟರ್ ನೀರು ಬೇಕು ಮತ್ತೆ ೪೫ ಕೆಜಿ ಕಾರ್ಬನ್ (CO₂) ಹೊರಬರುತ್ತೆ.ಪ್ರಿಂಟ್ ಹಾಕೋ ಮುನ್ನ, ಒಂದ್ ಕ್ಷಣ ಯೋಚನೆ ಮಾಡಿ...",
+      adminPanel: "ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್",
+      feedbackTitle: "ಬಳಕೆದಾರರ ಅಭಿಪ್ರಾಯ",
+      exportButton: "ಪ್ಫೀಡ್‌ಬ್ಯಾಕ್ ಕಳಿಸಿ",
+      clearButton: "ಎಲ್ಲಾ ಫೀಡ್‌ಬ್ಯಾಕ್ ಕ್ಲಿಯರ್ ಮಾಡಿ",
+      confirmClear: "ಖಂಡಿತ ಎಲ್ಲಾ ಫೀಡ್‌ಬ್ಯಾಕ್ ಅಳ್ಸಬೇಕಾ? ಇದನ್ನ ಮತ್ತೆ ಸರಿ ಮಾಡಕ್ಕಾಗಲ್ಲ.",
+      feedbackPlaceholder: "ಈ ಅನುಭವದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ಹಂಚಿಕೊಳ್ಳಿ...",
+      submitFeedback: "ಫೀಡ್‌ಬ್ಯಾಕ್ ಸಲ್ಲಿಸಿ",
+      thankYou: "ನಿಮ್ಮ ಅಭಿಪ್ರಾಯಕ್ಕೆ ಧನ್ಯವಾದಗಳು!",
       close: "ಮುಚ್ಚಿ",
-      plantPrompt: "ಬೀಜವನ್ನು ನೆಟ್ಟಿ 🌱",
-      plantButton: "ಈ ಬೀಜವನ್ನು ನೆಟ್ಟಿ",
+      plantPrompt: "ಗಿಡ ನೆಡೋಣ 🌱",
+      plantButton: "ಈ ಗಿಡವನ್ನು ನೆಟ್ಟಿ",
       planting: "ನೆಟ್ಟುತ್ತಿದೆ...",
-      waterPrompt: "ನೀರು ನೀಡಿ 💧",
-      waterInstruction: "ನೀರು ನೀಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
-      waterButtonText: "ಜೀವ ನೀಡಿ",
-      nourishing: "ಪೋಷಿಸುತ್ತಿದೆ...",
-      fertilizePrompt: "ಪೋಷಕಾಂಗಗಳನ್ನು ಸೇರಿಸಿ ✨",
+      waterPrompt: "ನೀರು ಹಾಕಿ 💧",
+      waterInstruction: "ನೀರು ಹಾಕಕ್ಕೆ ಟ್ಯಾಪ್ ಮಾಡಿ.",
+      waterButtonText: "ಜೀವ ಕೊಡೋಣ",
+      nourishing: "ಬೆಳೆಸೋಣ..",
+      fertilizePrompt: "ಗೊಬ್ಬರ ಹಾಕಿ ✨",
       fertilizeInstruction: "ಗೊಬ್ಬರ ಹಾಕಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
-      fertilizeButtonText: "ಮೂಲಗಳಿಗೆ ಆಹಾರ ನೀಡಿ",
+      fertilizeButtonText: "ಬೇರಿಗೆ ಆಹಾರ ಹಾಕಿ",
       feeding: "ಆಹಾರ ನೀಡುತ್ತಿದೆ...",
-      harvestPrompt: "ಕಟಾವು ಸಿದ್ಧ 🌳",
-      harvestInstruction: "ಮರವನ್ನು ಕೋರಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
-      harvestButtonText: "ಈಗಲೇ ಕೋರಿ",
-      harvesting: "ಕೋರಿಕೆ ಮಾಡುತ್ತಿದೆ...",
-      processPrompt: "ಕಾಗದವಾಗಿ ಸಂಸ್ಕರಿಸಿ ",
-      processInstruction: "ಸಂಸ್ಕರಣ ಪ್ರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
-      processButtonText: "ಸಂಸ್ಕರಣ ಪ್ರಾರಂಭಿಸಿ",
-      processing: "ಸಂಸ್ಕರಿಸುತ್ತಿದೆ...",
-      realizeEffort: "ಒಂದೇ ಪುಟದ ಕಾಗದದ ಹಿಂದೆ ಇರುವ ಪ್ರಯತ್ನವನ್ನು ನೀವು ಅರಿತಿದ್ದೀರಾ?",
-      yearsEffort: "ಬೆಳವಣಿಗೆಯ ವರ್ಷಗಳು, ನೀರು ಮತ್ತು ಶಕ್ತಿ — ಕ್ಷಣಗಳಲ್ಲಿ ಬಳಸಲಾಗುತ್ತದೆ.",
-      consumptionStats: "ಈ ಸ್ಟ್ಯಾಕ್ 80,000 ಲೀ ನೀರು ಬಳಸಿದೆ ಮತ್ತು 45 ಕೆಜಿ CO₂ ಬಿಡುಗಡೆ ಮಾಡಿದೆ.",
-      chooseDigital: "ಸಾಧ್ಯವಾದಾಗ ಡಿಜಿಟಲ್ ಆಯ್ಕೆ ಮಾಡಿ. ಕಾಗದವನ್ನು ಕೇವಲ ನಿಜವಾಗಿ ಮುಖ್ಯವಾದಾಗ ಮಾತ್ರ ಬಳಸಿ.",
-      measuresTaken: "ನಿಮ್ಮ ಸ್ಥಾವರದಲ್ಲಿ ಈಗಾಗಲೇ ತೆಗೆದುಕೊಂಡಿರುವ ಕ್ರಮಗಳನ್ನು ನೀವು ತಿಳಿದಿದ್ದೀರಾ?",
+      harvestPrompt: "ಮರ ಕಡಿಯಲು ಸಿದ್ಧ 🌳",
+      harvestInstruction: "ಮರವನ್ನು ಕಡಿಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
+      harvestButtonText: "ಈಗಲೇ ಫಲ ಪಡಿಯಿರಿ",
+      harvesting: "ಮರ ಕಡೀತಾ ಇದ್ದೀವಿ..",
+      processPrompt: "ಮರದಿಂದ ಪೇಪರ್ ಮಾಡೋ ಪ್ರಕ್ರಿಯೆ ",
+      processInstruction: "ಪ್ರಕ್ರಿಯೆ ಪ್ರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.",
+      processButtonText: "ಪ್ರಕ್ರಿಯೆ ಪ್ರಾರಂಭಿಸಿ",
+      processing: "ಪ್ರಕ್ರಿಯೆ ನಡೆಯುತ್ತಿದೆ...",
+      realizeEffort: "ಒಂದು ಪೇಪರ್ ತಯಾರಿಸೋಕೆ ಎಷ್ಟು ಕಷ್ಟ ಪಡ್ತಾರೆ ಅಂತ ನಿಮಗೇನಾದ್ರೂ ತಿಳಿದಿದ್ಯಾ?",
+      yearsEffort: "ವರ್ಷಗಳ ಬೆಳವಣಿಗೆ, ನೀರು ಮತ್ತು ಶಕ್ತಿ — ಕ್ಷಣಗಳಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ.",
+      consumptionStats: "ಈ ಸ್ಟ್ಯಾಕ್‌ಗೆ 80,000 ಲೀಟರ್ ನೀರು ಬೇಕಾಯಿತು ಮತ್ತು 45 ಕೆಜಿ CO₂ ಹೊರಬಂದಿತು.",
+      chooseDigital: "ಸಾಧ್ಯವಾದಷ್ಟು ಡಿಜಿಟಲ್ ಆಯ್ಕೆ ಮಾಡಿ. ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ ಪೇಪರ್ ಬಳಸಿ.",
+      measuresTaken: "ನಿಮ್ಮ ಪ್ಲಾಂಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ತೆಗೆದುಕೊಂಡಿರುವ ಕ್ರಮಗಳು ಗೊತ್ತಾ?",
+      paperSavedPrefix: "2025 ರಲ್ಲಿ ನಾವು",
+      paperSavedNumber: "~8,00,000",
+      paperSavedSuffix: "ಪೇಪರ್‌ಗಳನ್ನು ಉಳಿಸಿದ್ದೇವೆ!",
       ocrTitle: "OCR(ಡಿಜಿಟಲ್ ದಾಖಲೆಗಳು)",
-      ocrDesc1: "ಕಾಗದ ದಾಖಲೆಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಮತ್ತು ಡಿಜಿಟಲ್ ಆಗಿ ಸಂಗ್ರಹಿಸಿ.",
-      ocrDesc2: "ಇದು ದಾಖಲೆ ಇರಿಸುವಿಕೆಗಾಗಿ ಹೆಚ್ಚಿನ ಮುದ್ರಣವನ್ನು ಕಡಿತ ಮಾಡುತ್ತದೆ.",
+      ocrDesc1: "ಪೇಪರ್ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಡಿಜಿಟಲ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ.",
+      ocrDesc2: "ಇದರಿಂದ ದಾಖಲೆಗಳಿಗೆ ಪ್ರಿಂಟ್ ಮಾಡುವ ಅವಶ್ಯಕತೆ ಕಡಿಮೆಯಾಗುತ್ತದೆ.",
       qalertTitle: "QAlert(ಡಿಜಿಟಲ್ ಎಚ್ಚರಿಕೆಗಳು)",
-      qalertDesc1: "ಎಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಸಂದೇಶಗಳು ಡಿಜಿಟಲ್ ಸಿಸ್ಟಮ್ ಮೂಲಕ ಸಾಗುತ್ತವೆ.",
-      qalertDesc2: "ಪ್ರತಿಯೊಂದು ಸಣ್ಣ ನವೀಕರಣಕ್ಕೂ ಮುದ್ರಿತ ಮೆಮೊಗಳಿಲ್ಲ.",
+      qalertDesc1: "ಅಲರ್ಟ್‌ಗಳು ಮತ್ತು ಮೆಸೇಜ್‌ಗಳು ಡಿಜಿಟಲ್ ಸಿಸ್ಟಮ್ ಮೂಲಕ ಹೋಗುತ್ತವೆ.",
+      qalertDesc2: "ಚಿಕ್ಕ ಅಪ್ಡೇಟ್‌ಗಳಿಗೆ ಇನ್ನು ಪ್ರಿಂಟ್ ಮೆಮೊ ಬೇಡ.",
       shiftHandoverTitle: "ShiftHandover (ಶಿಫ್ಟ್ ಹಸ್ತಾಂತರ)",
-      shiftHandoverDesc1: "ಶಿಫ್ಟ್ ವರದಿಗಳನ್ನು ಡಿಜಿಟಲ್ ಆಗಿ ಸೆರೆಹಿಡಿಯಲಾಗುತ್ತದೆ ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ.",
-      shiftHandoverDesc2: "ದೈನಂದಿನ ಕಾಗದ ಹಸ್ತಾಂತರ ಶೀಟ್‌ಗಳನ್ನು ಹೆಚ್ಚಾಗಿ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
+      shiftHandoverDesc1: "ಶಿಫ್ಟ್ ವರದಿಗಳನ್ನು ಡಿಜಿಟಲ್‌ನಲ್ಲೇ ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ..",
+      shiftHandoverDesc2: "ದಿನನಿತ್ಯದ ಪೇಪರ್ ಕೆಲಸವನ್ನ ಹೆಚ್ಚಾಗಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
       shareIdeas: "ನಿಮ್ಮ ಆಲೋಚನೆಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ",
-      conserveQuestion: "ನಿಮ್ಮ ಇಲಾಖೆ ಕಾಗದವನ್ನು ಹೇಗೆ ಸಂರಕ್ಷಿಸಬಹುದು?",
+      conserveQuestion: "ನಿಮ್ಮ ಡಿಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ಪೇಪರ್ ಉಳಿಸುವುದು ಹೇಗೆ ಸಾಧ್ಯ?",
+      ideaPlaceholder:"ನಿಮ್ಮ ಡಿಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ಪೇಪರ್ ಬಳಕೆ ಕಡಿಮೆ ಮಾಡೋ ಬಗ್ಗೆ ನಿಮ್ಮ ಹತ್ತಿರ ಯಾವುದಾದರೂ ಐಡಿಯಾ ಇದೆಯಾ? ನಮಗೆ ಈ ಫಾರ್ಮ್ ಮೂಲಕ ತಿಳಿಸಿ!!",
       formTrouble: "ಫಾರ್ಮ್ ನೋಡಲು ತೊಂದರೆಯಾಗುತ್ತಿದೆಯೇ?",
       openNewWindow: "ಹೊಸ ವಿಂಡೋದಲ್ಲಿ ತೆರೆಯಿರಿ",
       chipping: "ಚಿಪ್ಪಿಂಗ್...",
@@ -795,20 +824,20 @@ function App() {
       drying: "ಡ್ರೈಯಿಂಗ್...",
       noFeedback: "ಇನ್ನೂ ಯಾವುದೇ ಪ್ರತಿಕ್ರಿಯೆ ಸಲ್ಲಿಸಲಾಗಿಲ್ಲ.",
       totalSubmissions: "ಒಟ್ಟು ಸಲ್ಲಿಕೆಗಳು:",
-      experienceAgain: "ಮತ್ತೆ ಅನುಭವಿಸಿ",
+      experienceAgain: "ಮತ್ತೊಮ್ಮೆ ಅನುಭವಿಸಿ",
       yearsToGrow: "ವರ್ಷಗಳ ಕಾಲ ಬೆಳೆಯುತ್ತದೆ.",
-      readyToHarvest: "ಕೋರಿಕೆಗೆ ಸಿದ್ಧ.",
-      cuttingBegins: "ಕತ್ತರಿಸುವುದು ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ...",
-      chainsawRoars: "ಚೈನ್‌ಸಾ ಜೀವ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.",
+      readyToHarvest: "ಮರ ಕಡಿಯಲು ಸಿದ್ಧ.",
+      cuttingBegins: "ಮರ ಕಡಿಯುವುದು ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ...",
+      chainsawRoars: "ಚೈನ್‌ಸಾ ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ.",
       treeFalls: "ಮರ ಬೀಳುತ್ತಿದೆ...",
       yearsGone: "ವರ್ಷಗಳು, ಕ್ಷಣಗಳಲ್ಲಿ ಕಳೆದುಹೋಗುತ್ತವೆ.",
       cutIntoLogs: "ಲಾಗ್‌ಗಳಾಗಿ ಕತ್ತರಿಸಿ...",
-      processedIntoPieces: "ತುಂಡುಗಳಾಗಿ ಸಂಸ್ಕರಿಸಲಾಗಿದೆ.",
-      loadingOntoTruck: "ಟ್ರಕ್‌ಗೆ ಲೋಡ್ ಮಾಡುತ್ತಿದೆ...",
-      transportedToFacility: "ಸೌಲಭ್ಯಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ.",
-      mixingWithWater: "ನೀರಿನೊಂದಿಗೆ ಮಿಶ್ರಣ ಮಾಡುತ್ತಿದೆ.",
-      treatingForWhiteness: "ಬಿಳಿಯತನಕ್ಕಾಗಿ ಚಿಕಿತ್ಸೆ ನೀಡುತ್ತಿದೆ.",
-      pressingIntoSheets: "ಹಾಳೆಗಳಾಗಿ ಒತ್ತುತ್ತಿದೆ.",
+      processedIntoPieces: "ತುಂಡುಗಳಾಗಿ ಮಾಡಲಾಗಿದೆ.",
+      loadingOntoTruck: "ಟ್ರಕ್‌ಗೆ ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+      transportedToFacility: "ಫ್ಯಾಕ್ಟರಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ.",
+      mixingWithWater: "ನೀರಿನೊಂದಿಗೆ ಮಿಶ್ರಣ ಮಾಡಲಾಗುತ್ತಿದೆ.",
+      treatingForWhiteness: "ಬಿಳುಪಿಗಾಗಿ ಸಂಸ್ಕರಣೆ",
+      pressingIntoSheets: "ಪೇಪರ್ ಮಾಡಲಾಗುತ್ತಿದೆ.",
       complete: "ಪೂರ್ಣ.",
       chippingWood: "ಮರವನ್ನು ಚಿಪ್ ಮಾಡುತ್ತಿದೆ...",
       shreddingLogs: "ಲಾಗ್‌ಗಳನ್ನು ತುಂಡು ಮಾಡುತ್ತಿದೆ.",
@@ -818,35 +847,29 @@ function App() {
       sheetsLabel: "ಹಾಳೆಗಳು",
       waterLabel: "ನೀರು",
       co2Emitted: "CO₂ ಬಿಡುಗಡೆ",
-      climateImpact: "ನಿಮ್ಮ ಹವಾಮಾನದ ಪರಿಣಾಮ",
-      sheetsSaved: "ನೀವು ಉಳಿಸಬಹುದಾದುದು ಅದೇ",
+      climateImpact: "ನಿಮ್ಮ ಪರಿಸರದ ಮೇಲೆ ಪರಿಣಾಮ",
+      sheetsSaved: "ನೀವು ಉಳಿಸಬಹುದಾದ ಕಾಗದಗಳು",
       waterPreserved: "ನೀವು ಉಳಿಸಬಹುದಾದ ಲೀಟರ್‌ಗಳು",
       daysForPerson: "ಒಬ್ಬ ವ್ಯಕ್ತಿಗೆ 533 ದಿನಗಳು",
-      sheetsProduced: "ಉತ್ಪಾದಿಸಿದ ಹಾಳೆಗಳು",
+      sheetsProduced: "ಉತ್ಪಾದಿಸಿದ ಕಾಗದಗಳು",
       waterConsumed: "ನೀರು ಬಳಸಲಾಗಿದೆ",
       refresh: "ಪುನಃ ಲೋಡ್ ಮಾಡಿ",
       cultivationHeading: "ಬೆಳೆಸುವಿಕೆ",
-      processingHeading: "ಸಂಸ್ಕರಣೆ",
-      harvestHeading: "ಕಟಾವು",
+      processingHeading: "ಕಾಗದಗಳ ಪ್ರಕ್ರಿಯೆ",
+      harvestHeading: "ಮರ ಕಡಿಯುವುದು",
       paperlessInitiative: "ಕಾಗದರಹಿತ ಅಭಿಯಾನ",
-      yearsToGrow: "ಬೆಳೆಯಲು ಬೇಕಾದ ವರ್ಷಗಳು",
       forOneTree: "ಒಂದು ಪೂರ್ಣ ವೃಕ್ಷಕ್ಕೆ",
-
       avgWaterConsumed: "ಸರಾಸರಿ ನೀರಿನ ಬಳಕೆ",
       toMakeStack: "ಒಂದು ಕಾಗದದ ಕಟ್ಟು ತಯಾರಿಸಲು",
-
       lifeImpacted: "ಪ್ರಭಾವಿತ ಜೀವಜಾಲ",
       countless: "ಅಸಂಖ್ಯಾತ",
       birdsInsectsShade: "ಹಕ್ಕಿಗಳು, ಕೀಟಗಳು, ನೆರಳು",
-
-      // Page 3 – planting dialogue
-      plantingSeed: "ನಾನು ಈಗ ಬೀಜವನ್ನು ನೆಡುತ್ತಿದ್ದೇನೆ.",
-
+      plantingSeed: "ನಾನು ಗಿಡ ನೆಡುತ್ತಿದ್ದೇನೆ.",
       // Pause screen
       pauseGrow: "ಬೆಳೆಯಲು ತೆಗೆದುಕೊಂಡ ಸಮಯ",
       pauseYears: "30 ವರ್ಷಗಳು",
       pauseGrowEnd: "ಬೆಳೆಯಲು.",
-      pauseCut: "ಕತ್ತರಿಸಲು ತೆಗೆದುಕೊಂಡ ಸಮಯ",
+      pauseCut: "ಮರ ಕಡಿಯಲು ತೆಗೆದುಕೊಂಡ ಸಮಯ",
       pauseSeconds: "30 ಸೆಕೆಂಡುಗಳು",
       pauseCutEnd: "ಕತ್ತರಿಸಲು.",
       treeMatureTitle: "30 ವರ್ಷಗಳ ನಂತರ… ಪೂರ್ಣ ಬೆಳೆದ ಮರ 🌳",
@@ -854,30 +877,95 @@ function App() {
       yearsOfGrowth: "ಬೆಳವಣಿಗೆಯ ವರ್ಷಗಳು",
       yearSingular: "ವರ್ಷ",
       yearPlural: "ವರ್ಷಗಳು",
-
       growthExplanation:
-        "ಒಂದು ಮರ ಸಂಪೂರ್ಣವಾಗಿ ಬೆಳೆಯಲು ಸುಮಾರು 30 ವರ್ಷ ಬೇಕಾಗುತ್ತದೆ. ಈ ಪಟ್ಟಿಯು ಆ ವರ್ಷಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.",
-
-      keepForest: "ಕಾಡನ್ನು ನಿಲ್ಲಿಸಿ ಉಳಿಸಿ.",
+        "ಒಂದು ಮರ ಸಂಪೂರ್ಣವಾಗಿ ಬೆಳೆಯಲು ಸುಮಾರು 30 ವರ್ಷ ಬೇಕಾಗುತ್ತದೆ. ಈ ಬಾರ್ ಆ ವರ್ಷಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.",
+      keepForest: "ಕಾಡನ್ನು ಉಳಿಸೋಣ.",
       choosePaperless: "ಕಾಗದರಹಿತವಾಗಿರಿ. ಮರಗಳನ್ನು ಉಳಿಸಿ. ಜೀವನವನ್ನು ಉಳಿಸಿ.",
       everyPageTree:
-        "ಪ್ರತಿಯೊಂದು ಪುಟವೂ ಒಂದು ಮರವಾಗಿತ್ತು. ಅದರ ಬೆಲೆಯನ್ನು ಅನುಭವಿಸಿ.",
-
+        "ಪ್ರತಿಯೊಂದು ಪುಟವೂ ಒಂದು ಮರವಾಗಿತ್ತು. ಅದರ ಬೆಲೆಯನ್ನು ಅನುಭವಿಸಿ.ಅದನ್ನು ಉಳಿಸುವ ಆಯ್ಕೆ ಮಾಡಿ.",
       beginJourney: "ಪ್ರಯಾಣ ಆರಂಭಿಸಿ",
       continue: "ಮುಂದೆ →",
-
-      lifeBegins: "🌱 ಜೀವನ ಆರಂಭವಾಗುತ್ತದೆ. ಬೀಜ ಮೊಳೆಯುತ್ತದೆ.",
-      seedlingGrows: "🌿 ಮೊಗ್ಗು ಬೆಳೆಯುತ್ತದೆ. ಪ್ರತಿದಿನವೂ ಸವಾಲು.",
-      saplingYears: "🌳 ವರ್ಷಗಳು ಕಳೆಯುತ್ತವೆ. ಇನ್ನೂ ಸಸಿಯಷ್ಟೇ.",
-      takingShape: "🌲 ಒಂದು ದಶಕದ ನಂತರ ಆಕಾರ ಪಡೆಯುತ್ತದೆ.",
+      lifeBegins: "🌱 ಜೀವನ ಆರಂಭವಾಗುತ್ತದೆ. ಗಿಡ ಚಿಗುರುತ್ತಿದೆ.",
+      seedlingGrows: "🌿 ಮೊಗ್ಗು ಬೆಳೆಯುತ್ತದೆ.",
+      saplingYears: "🌳 ವರ್ಷಗಳು ಕಳೆಯುತ್ತವೆ.ಇನ್ನೂ ಬರಿ ಚಿಕ್ಕ ಗಿಡ ಅಷ್ಟೇ.ಸಹನೆ ಮುಖ್ಯ.",
+      takingShape: "🌲 ಒಂದು ದಶಕದ ನಂತರ ರೂಪ ಪಡೆಯುತ್ತದೆ.",
       twoDecades: "🌳 ಎರಡು ದಶಕಗಳ ಬೆಳವಣಿಗೆ. ಇನ್ನೂ ಸಿದ್ಧವಲ್ಲ.",
-      almostMature: "🌴 ಬಹುತೇಕ ಬೆಳೆದಿದೆ. ಇನ್ನೂ ಸ್ವಲ್ಪ.",
-      decadesWaiting: "🌳 ದಶಕಗಳ ನಿರೀಕ್ಷೆ. ಈಗ ಹತ್ತಿರ.",
+      almostMature: "🌴ಮರವಾಗಲು ಹತ್ತಿರದಲ್ಲಿದೆ.",
+      decadesWaiting: "🌳 ದಶಕಗಳ ಕಾಯುವಿಕೆ. ಇನ್ನೇನು ಹತ್ತಿರ ಬಂದಿದೆ.",
+      knowMore: "ಹೆಚ್ಚು ತಿಳಿದುಕೊಳ್ಳಿ",
+      learnMoreTitle: "ಪೇಪರ್‌ಲೆಸ್ ಇನಿಶಿಯೇಟಿವ್ ಬಗ್ಗೆ ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ",
 
+      scopeTitle: "ಪೇಪರ್‌ಲೆಸ್ ಫ್ಯಾಕ್ಟರಿ @ NhP1 - ವ್ಯಾಪ್ತಿ ಮತ್ತು ತಂತ್ರ",
+      
+
+      trendTitle: "ಪೇಪರ್ ಬಳಕೆಯ ಟ್ರೆಂಡ್",
+
+      trendP3:
+        "2018 ರಲ್ಲಿ ಸುಮಾರು 1 ಕೋಟಿ ಶೀಟ್‌ಗಳಿಂದ 2025 ರಲ್ಲಿ 10 ಲಕ್ಷಕ್ಕಿಂತ ಕಡಿಮೆ ಬಳಕೆ ಕಂಡುಬಂದಿದೆ.",
+
+      monthlyTitle: "ಮಾಸಿಕ ಕಾಗದ ಬಳಕೆ ಮತ್ತು ಉಳಿತಾಯ - 2025",
+      monthlyP1:
+        "ನೀಲಿ ಬಾರ್‌ಗಳು ಬಳಸಿದ ಕಾಗದ, ಹಳದಿ ಬಾರ್‌ಗಳು ಉಳಿಸಿದ ಕಾಗದವನ್ನು ತೋರಿಸುತ್ತವೆ.",
+      monthlyP2:
+        "ನಮ್ಮ ಟಾರ್ಗೆಟ್ ತಿಂಗಳಿಗೆ 0.05 ಮಿಲಿಯನ್ ಶೀಟ್ಸ್, ಆದರೆ ಈಗಿನ ಆಕ್ಚುವಲ್ ಆವರೇಜ್ 0.07 ಮಿಲಿಯನ್ ಆಗಿದೆ. ಪೇಪರ್ ಬಳಕೆಯನ್ನು ಇನ್ನೂ ಕಡಿಮೆ ಮಾಡಲು ಹೆಚ್ಚಿನ ಕ್ರಮಗಳ ಅವಶ್ಯಕತೆ ಇದೆ ಎಂದು ಇದು ತೋರಿಸುತ್ತದೆ.",
+      back: "ಹಿಂದೆ",
+      mfd:"ಹೆಚ್ಚಿನ ವಿವರಗಳಿಗೆ MFD1 ಅನ್ನು ಸಂಪರ್ಕಿಸಿ",
+      explorePaperless: "ಪೇಪರ್‌ಲೆಸ್ ಇನಿಶಿಯೇಟಿವ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
+      knowMeasures: "ನಿಮ್ಮ ಪ್ಲಾಂಟ್‌ನಲ್ಲಿ ತೆಗೆದುಕೊಂಡ ಪೇಪರ್‌ಲೆಸ್ ಕ್ರಮಗಳನ್ನು ನೀವು ತಿಳಿದಿದ್ದೀರಾ?",
+      yesExplore: "ಅನ್ವೇಷಿಸಿ",
+      skip: "ಮುಂದಕ್ಕೆ ಹೋಗಿ"
     }
   }
 
   const t = (key) => translations[language][key] || key
+
+  // Slideshow data
+  const slides = [
+    {
+    id: 'ocr',
+    title: t('ocrTitle'),
+    image: '/images/ocr.jpg',
+    description: [t('ocrDesc1'), t('ocrDesc2')],
+    saved: '~90,267 papers per year',
+    color: 'blue'
+  },
+  {
+    id: 'qalert',
+    title: t('qalertTitle'),
+    image: '/images/qa.png', 
+    description: [t('qalertDesc1'), t('qalertDesc2')],
+    saved: '~12,000 papers per year',
+    color: 'green'
+  },
+  {
+    id: 'shift-handover',
+    title: t('shiftHandoverTitle'),
+    image: '/images/sh.png', 
+    description: [t('shiftHandoverDesc1'), t('shiftHandoverDesc2')],
+    saved: '~47,088 papers per year',
+    color: 'red'
+  },
+    {
+      id: 'scope',
+      title: t('scopeTitle'),
+      image: '/images/paperless factory .png',
+      color: 'blue'
+    },
+    {
+      id: 'trend',
+      title: t('trendTitle'),
+      description: [t('trendP3')],
+      image: '/images/paper consumption.png',
+      color: 'green'
+    },
+    {
+      id: 'monthly',
+      title: t('monthlyTitle'),
+      description: [t('monthlyP1'), t('monthlyP2')],
+      image: '/images/paperless factory bar.png',
+      color: 'red'
+    }
+  ]
 
   const loadAdminFeedback = () => {
     const feedback = JSON.parse(localStorage.getItem('paperlessFeedback') || '[]')
@@ -894,28 +982,22 @@ function App() {
     link.download = `paperless-feedback-${new Date().toISOString().split('T')[0]}.json`
     link.click()
   }
-
   const clearFeedback = () => {
     if (window.confirm('Are you sure you want to clear all feedback? This cannot be undone.')) {
       localStorage.removeItem('paperlessFeedback')
       setAdminFeedback([])
     }
   }
+
   useEffect(() => {
-  console.log("STAGE CHANGED TO:", stage)
-}, [stage])
-
-useEffect(() => {
-  if (stage === 3) {
-    // Force stable initial state for Harvest stage
-    setCultivationState('tree')
-    setIsHarvesting(false)
-    setHarvestStep('ready')
-    setHarvestReady(true)
-  }
-}, [stage])
-
-
+    if (stage === 3) {
+      // Force stable initial state for Harvest stage
+      setCultivationState('tree')
+      setIsHarvesting(false)
+      setHarvestStep('ready')
+      setHarvestReady(true)
+    }
+  }, [stage])
 
   // Check for admin mode + stored username on mount
   useEffect(() => {
@@ -924,7 +1006,6 @@ useEffect(() => {
       setShowAdminPanel(true)
       loadAdminFeedback()
     }
-
     const storedName = localStorage.getItem('paperlessUserName')
     if (storedName) {
       setUserName(storedName)
@@ -947,9 +1028,15 @@ useEffect(() => {
     return { left: cards.slice(0, mid), right: cards.slice(mid) }
   }
   const { left: stageLeftCards, right: stageRightCards } = getSideColumns(stage)
-
   // Year progress percentage for cultivation phase vertical bar (0–30 years)
   const yearsProgress = Math.min(timeElapsed / 30, 1) * 100
+
+  // Show slideshow popup when reaching stage 5
+  useEffect(() => {
+    if (stage === 5) {
+      setShowSlideshowPopup(true)
+    }
+  }, [stage])
 
   const handleIntroStart = () => {
     const finalName = tempName.trim()
@@ -959,8 +1046,6 @@ useEffect(() => {
     }
     setHasStarted(true)
   }
-
-
   // Auto-growth progression after initial actions
   useEffect(() => {
     if (stage === 2 && isGrowing) {
@@ -998,7 +1083,7 @@ useEffect(() => {
 
           return newProgress
         })
-      }, 100) // Update every 100ms for smooth animation
+      }, 250) // slowed down so messages are readable (now 300ms per tick)
 
       return () => clearInterval(interval)
     }
@@ -1053,7 +1138,6 @@ useEffect(() => {
       setShowPauseMoment(true)
     }, 7000)
 
-
     // Auto hide pause after 4 seconds
     setTimeout(() => {
       setShowPauseMoment(false)
@@ -1079,33 +1163,44 @@ useEffect(() => {
       setProcessingStep('chipping')
       setProgress(0)
 
-      // Step 1: Chipping (2 seconds)
-      setTimeout(() => {
+      // Step 1: Chipping (3.5s)
+      const t1 = setTimeout(() => {
         setProcessingStep('pulping')
         setProgress(25)
-      }, 2000)
+      }, 3500)
 
-      // Step 2: Pulping (2.5 seconds)
-      setTimeout(() => {
+      // Step 2: Pulping (3.5s)
+      const t2 = setTimeout(() => {
         setProcessingStep('bleaching')
         setProgress(50)
-      }, 4500)
+      }, 7000)
 
-      // Step 3: Bleaching (2 seconds)
-      setTimeout(() => {
+      // Step 3: Bleaching (3.5s)
+      const t3 = setTimeout(() => {
         setProcessingStep('drying')
         setProgress(75)
-      }, 6500)
+      }, 10500)
 
-      // Step 4: Drying (2 seconds)
-      setTimeout(() => {
+      // Step 4: Drying (3.5s)
+      const t4 = setTimeout(() => {
         setProcessingStep('finished')
         setProgress(100)
         setShowPaperStack(true)
-        setTimeout(() => setStage(5), 2000)
-      }, 8500)
+
+        // Finished screen also for 3.5s
+        setTimeout(() => setStage(5), 3500)
+      }, 14000)
+
+      // Cleanup (important)
+      return () => {
+        clearTimeout(t1)
+        clearTimeout(t2)
+        clearTimeout(t3)
+        clearTimeout(t4)
+      }
     }
   }, [stage])
+
 
   // Initial full-screen intro that runs before the main experience
   if (!hasStarted) {
@@ -1175,9 +1270,9 @@ useEffect(() => {
               }}
               transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
             />
-            <div className="absolute inset-[1px] bg-gradient-to-br from-slate-900/95 to-slate-800/95 rounded-3xl" />
+            <div className="absolute inset-[1px] bg-gradient-to-br from-slate-900/95 to-slate-800/95 rounded-3xl pointer-events-none z-0" />
 
-            <div className="relative p-8 md:p-12 space-y-8">
+            <div className="relative z-10 p-8 md:p-12 space-y-8">
               {/* Language Selection - Top Right */}
               <div className="flex justify-end">
                 <motion.div
@@ -1233,13 +1328,13 @@ useEffect(() => {
                 </motion.div>
 
                 {/* Main Title */}
-                {  <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
+                {<motion.div
+                  initial={{ y: 20 }}
+                  animate={{ y: 0 }}
                   transition={{ delay: 0.4, duration: 0.8 }}
                   className="space-y-4"
                 >
-                   <h1 className="text-4xl md:text-6xl font-black leading-tight">
+                  <h1 className="text-4xl md:text-6xl font-black leading-tight">
                     <span className="block text-white mb-2">{t('mainTitle')}</span>
                     {/* <motion.span
                       className="block text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-blue-400 to-green-400"
@@ -1251,8 +1346,8 @@ useEffect(() => {
                     >
                       {t('mainSubtitle')}
                     </motion.span> */}
-                  </h1> 
-                </motion.div>  }
+                  </h1>
+                </motion.div>}
 
                 {/* Description */}
                 {/* <motion.div
@@ -1280,19 +1375,59 @@ useEffect(() => {
                     {t('nameLabel')}
                   </label>
                   <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center max-w-xl mx-auto">
+                    {/* Animated human - reacts when input is focused or on hover */}
+                    <div className="flex items-center justify-center sm:justify-start w-full sm:w-auto">
+                      <motion.div
+                        className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden bg-white/5 border border-white/10 flex items-center justify-center cursor-pointer relative"
+                        initial={{ y: 0 }}
+                        //animate={inputFocused ? { y: [0, -8, 0], rotate: [0, 18, -18, 6, -6, 0] } : { y: [0, -4, 0], rotate: [0, 4, -4, 0] }}
+                        //whileHover={{ rotate: [0, 22, -22, 8, -8, 0], y: -6 }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                        aria-hidden="true"
+                        title="Planter"
+                        onClick={() => nameInputRef.current?.focus()}
+                      >
+                        <img
+                          src="/images/photo.svg"
+                          className="w-full h-full object-contain scale-150"
+                          alt="Planter"
+                          draggable={false}
+                        />
+
+                        {/* Speech bubble: shows on focus or on hover */}
+                        <motion.div
+                          className="absolute -top-10 left-1/2 -translate-x-1/2 w-max max-w-[220px]"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={inputFocused ? { opacity: 1, y: -8, scale: 1 } : { opacity: 0.9, y: -6, scale: 1 }}
+                          transition={{ duration: 0.18 }}
+                          aria-hidden="true"
+                        >
+                          <div className="bg-black/75 text-white text-xs px-3 py-1.5 rounded-full shadow-sm text-center">
+                            {t('nameLabel')}
+                          </div>
+                          <div className="w-3 h-3 bg-black/75 rotate-45 mx-auto mt-[-6px]" />
+                        </motion.div>
+                      </motion.div>
+                    </div>
+
                     <motion.input
+                      ref={nameInputRef}
                       type="text"
                       value={tempName}
                       onChange={(e) => setTempName(e.target.value)}
+                      onFocus={() => setInputFocused(true)}
+                      onBlur={() => setInputFocused(false)}
                       placeholder={t('namePlaceholder')}
                       className="flex-1 rounded-xl px-5 py-3.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-400/50 focus:border-green-400/50 transition-all"
                       whileFocus={{ scale: 1.02 }}
+                      aria-label={t('nameLabel')}
                     />
                     <motion.button
                       onClick={handleIntroStart}
                       className="relative px-8 py-3.5 rounded-xl bg-gradient-to-r from-green-500 to-blue-500 text-white font-bold text-base shadow-2xl shadow-green-500/30 overflow-hidden group"
                       whileHover={{ scale: 1.05, y: -2 }}
                       whileTap={{ scale: 0.95 }}
+                      aria-label="Start the journey"
                     >
                       <motion.div
                         className="absolute inset-0 bg-gradient-to-r from-green-400 to-blue-400 pointer-events-none"
@@ -1502,7 +1637,7 @@ useEffect(() => {
             }}
             transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
           />
-          <div className="absolute inset-[1px] bg-gradient-to-br from-slate-900/95 to-slate-800/95 rounded-3xl" />
+          <div className="absolute inset-[1px] bg-gradient-to-br from-slate-900/95 to-slate-800/95 rounded-3xl pointer-events-none z-0" />
 
           {/* Soft gradient blooms behind the glass card */}
           <div className="absolute inset-0 pointer-events-none">
@@ -1527,7 +1662,7 @@ useEffect(() => {
 
           {/* Stage timeline - Compact */}
           <div className="relative mb-2 md:mb-4">
-            <div className="flex items-center justify-between text-[9px] md:text-xs font-semibold text-white/60 mb-0.5 md:mb-1">
+            <div className="flex items-center justify-between text-[9px] md:text-xs font-semibold text-white mb-0.5 md:mb-1">
               <span>Start</span>
               <span>Finish</span>
             </div>
@@ -1556,8 +1691,8 @@ useEffect(() => {
                         : 'bg-white/5 text-white/50 border-white/10'
                       }`}
                   >
-                    <p className="text-[8px] md:text-[11px] uppercase tracking-wide font-bold leading-tight">{item.title}</p>
-                    <p className="text-[7px] md:text-[10px] mt-0.5 opacity-90 leading-tight hidden sm:block">{item.caption}</p>
+                    <p className="text-[8px] md:text-[11px] uppercase tracking-wide font-bold leading-tight text-white">{item.title}</p>
+                    <p className="text-[7px] md:text-[10px] mt-0.5 leading-tight hidden sm:block text-white">{item.caption}</p>
                   </motion.div>
                 )
               })}
@@ -1590,40 +1725,195 @@ useEffect(() => {
             )}
           </AnimatePresence>
 
+          {/* Slideshow Popup */}
+          <AnimatePresence>
+            {showSlideshowPopup && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 backdrop-blur-sm pt-20"
+              >
+                <motion.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 md:p-8 border border-white/20 shadow-2xl max-w-md mx-4"
+                >
+                  <h3 className="text-lg md:text-xl font-bold text-white text-center mb-4">
+                    {t('measuresTaken')}
+                  </h3>
+
+                  <div className="flex gap-3 justify-center">
+                    <button
+                      onClick={() => {
+                        setShowSlideshowPopup(false)
+                        setShowSlideshow(true)
+                        setCurrentSlide(0)
+                      }}
+                      className="px-6 py-2 bg-green-500/20 hover:bg-green-500/30 text-green-300 rounded-lg border border-green-400/30 transition-colors"
+                    >
+                      {t('yesExplore')}
+                    </button>
+                    <button
+                      onClick={() => setShowSlideshowPopup(false)}
+                      className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/20 transition-colors"
+                    >
+                      {t('skip')}
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Slideshow */}
+          <AnimatePresence>
+            {showSlideshow && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 backdrop-blur-sm pt-20"
+              >
+                <motion.div
+                  key={currentSlide}
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-white/10 backdrop-blur-xl rounded-2xl
+                   p-6 md:p-10 border border-white/20 shadow-2xl
+                   w-full max-w-6xl h-[85vh] mx-4 relative flex flex-col"
+                >
+                  {/* Close button */}
+                  <button
+                    onClick={() => setShowSlideshow(false)}
+                    className="absolute top-4 right-4 text-white/60 hover:text-white"
+                  >
+                    ✕
+                  </button>
+
+                  {/* Scrollable slide content */}
+                  <div className="flex-1 overflow-y-auto  pt-20">
+                    <div
+                      className={`bg-${slides[currentSlide].color}-500/20
+                        rounded-xl p-6
+                        border border-${slides[currentSlide].color}-400/30
+                        mb-4`}
+                    >
+                      {/* Title */}
+                      <h4 className="font-semibold text-lg text-white mb-4 text-center">
+                        {slides[currentSlide].title}
+                      </h4>
+
+                      {/* Image (if present) */}
+                      {slides[currentSlide].image && (
+  <img
+    src={slides[currentSlide].image}
+    alt={slides[currentSlide].title}
+    className={`w-full object-contain rounded-lg mb-4 ${
+      smallImageSlides.includes(slides[currentSlide].id)
+        ? 'h-48 md:h-64'     // smaller for OCR, QA, SH
+        : 'h-72 md:h-[420px]' // bigger for charts & others
+    }`}
+  />
+)}
+
+
+                      {/* Description */}
+                      {slides[currentSlide].description &&
+                        slides[currentSlide].description.map((desc, i) => (
+                          <p
+                            key={i}
+                            className="text-sm md:text-base text-white/85 mb-3 leading-relaxed"
+                          >
+                            {desc}
+                          </p>
+                        ))}
+
+                      {/* Saved info */}
+                      {slides[currentSlide].saved && (
+                        <p className="text-sm mt-4 text-white">
+                          Saved{" "}
+                          <span className="text-green-400 font-bold">
+                            {slides[currentSlide].saved}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Navigation */}
+                  <div className="flex justify-between items-center mt-4">
+                    <button
+                      onClick={() =>
+                        setCurrentSlide(Math.max(0, currentSlide - 1))
+                      }
+                      disabled={currentSlide === 0}
+                      className="px-4 py-2 bg-white/10 hover:bg-white/20
+                       text-white rounded-lg
+                       disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Previous
+                    </button>
+
+                    <span className="text-white/60">
+                      {currentSlide + 1} / {slides.length}
+                    </span>
+
+                    <button
+                      onClick={() => {
+                        if (currentSlide < slides.length - 1) {
+                          setCurrentSlide(currentSlide + 1)
+                        } else {
+                          setShowSlideshow(false)
+                        }
+                      }}
+                      className="px-4 py-2 bg-green-500/20 hover:bg-green-500/30
+                       text-green-300 rounded-lg"
+                    >
+                      {currentSlide < slides.length - 1 ? "Next" : "Finish"}
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div> 
+            )}
+          </AnimatePresence>
+
 
           <AnimatePresence mode="wait">
-           {/* Stage 1: Intro */}
-{stage === 1 && (
-  <motion.div
-    key="intro"
-    initial={false}
-    animate={{ y: 0, scale: 1 }}
-    transition={{
-      duration: 0.7,
-      ease: [0.25, 0.1, 0.25, 1],
-    }}
-    className="relative text-center space-y-6 md:space-y-12"
-  >
-    {/* 🔒 TEXT LAYER — PURE COLORS */}
-    <div className="relative z-20">
-      {/* KEEP FOREST — WHITE */}
-      <h1 className="text-2xl md:text-4xl font-black text-white leading-tight px-2">
-        <div className="text-base md:text-lg font-semibold text-white">
-          {t('keepForest')}
-        </div>
+            {/* Stage 1: Intro */}
+            {stage === 1 && (
+              <motion.div
+                key="intro"
+                initial={false}
+                animate={{ y: 0, scale: 1 }}
+                transition={{
+                  duration: 0.7,
+                  ease: [0.25, 0.1, 0.25, 1],
+                }}
+                className="relative text-center space-y-6 md:space-y-12"
+              >
+                {/* TEXT LAYER — PURE COLORS */}
+                <div className="relative z-20">
+                  {/* KEEP FOREST — WHITE */}
+                  <h1 className="text-2xl md:text-4xl font-black text-white leading-tight px-2">
+                    <div className="text-base md:text-lg font-semibold text-white">
+                      {t('keepForest')}
+                    </div>
 
-        {/* CHOOSE PAPERLESS — GRADIENT */}
-        <span className="block text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-blue-400 to-green-400">
-          {t('choosePaperless')}
-        </span>
-      </h1>
+                    {/* CHOOSE PAPERLESS — GRADIENT */}
+                    <span className="block text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-blue-400 to-green-400">
+                      {t('choosePaperless')}
+                    </span>
+                  </h1>
 
-      {/* EVERY PAGE TREE — WHITE */}
-      <p className="text-sm md:text-base text-white font-light max-w-2xl mx-auto px-2 mt-2">
-        {t('everyPageTree')}
-      </p>
-    </div>
- 
+                  {/* EVERY PAGE TREE — WHITE */}
+                  <p className="text-sm md:text-base text-white font-light max-w-2xl mx-auto px-2 mt-2">
+                    {t('everyPageTree')}
+                  </p>
+                </div>
+
 
 
                 {/* Impact highlights */}
@@ -1752,11 +2042,6 @@ useEffect(() => {
                 </motion.div>
               </motion.div>
             )}
-
-
-
-            
-
             {/* Stage 2: Cultivation */}
             {stage === 2 && (
               <motion.div
@@ -1773,15 +2058,16 @@ useEffect(() => {
                 }}
                 className="text-center space-y-1 md:space-y-4"
               >
-                <h2 className="text-lg md:text-3xl font-bold text-white">
-                  {t('cultivationHeading')}
-                </h2>
-
+                <div className="relative z-20">
+                  <h2 className="text-lg md:text-3xl font-bold text-white">
+                    {t('cultivationHeading')}
+                  </h2>
+                </div>
 
                 {/* Mobile: Show side cards at top (now empty but keeps spacing) */}
                 <div className="lg:hidden mb-1"><SideColumn cards={stageLeftCards} align="left" /></div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-[180px_1fr_180px] items-center gap-1 md:gap-4 min-h-[200px] md:min-h-[350px] relative">
+                <div className={`grid ${['sow', 'seed', 'sprout'].includes(cultivationState) ? 'grid-cols-1' : 'grid-cols-2'} lg:grid-cols-[180px_1fr_180px] items-center gap-1 md:gap-4 min-h-[400px] md:min-h-[350px] relative`}>
                   <div className="hidden lg:block"><SideColumn cards={stageLeftCards} align="left" /></div>
                   <div className="flex flex-col items-center justify-center relative">
                     <div className="flex justify-center items-center relative mb-2 md:mb-6">
@@ -1791,19 +2077,19 @@ useEffect(() => {
                           <>
                             {/* Hand holding seed packet */}
                             <motion.div
-                              className="absolute -top-20 -right-10 z-20"
-                              initial={{ opacity: 0, x: 50, y: -50, rotate: -20 }}
+                              className="absolute -top-10 left-1/2 -translate-x-1/2 z-20"
+                              initial={{ opacity: 0, y: -50, scale: 0.8 }}
                               animate={{
                                 opacity: 1,
-                                x: 0,
                                 y: 0,
+                                scale: 1,
                                 rotate: [0, -5, 5, -3, 3, 0]
                               }}
-                              exit={{ opacity: 0, x: 50, y: -50 }}
+                              exit={{ opacity: 0, y: -50, scale: 0.8 }}
                               transition={{
                                 rotate: { duration: 0.5, repeat: 2 },
-                                x: { duration: 0.6, type: "spring", stiffness: 200 },
-                                y: { duration: 0.6, type: "spring", stiffness: 200 }
+                                y: { duration: 0.6, type: "spring", stiffness: 200 },
+                                scale: { duration: 0.4 }
                               }}
                             >
                               {/* Seed Packet SVG */}
@@ -1819,35 +2105,68 @@ useEffect(() => {
                                 {/* Hand */}
                                 <path d="M 40 20 L 45 10 L 50 15 L 48 20 L 45 18 L 40 20 Z" fill="#fbbf24" />
                                 <ellipse cx="45" cy="12" rx="3" ry="4" fill="#f59e0b" />
+                                {/* Opening at bottom for seeds to fall */}
+                                <rect x="35" y="85" width="10" height="5" fill="#8B4513" />
                               </svg>
                             </motion.div>
 
+                            {/* Seeds falling from bag opening */}
+                            {[...Array(8)].map((_, i) => (
+                              <motion.div
+                                key={`bag-seed-${i}`}
+                                className="absolute z-15"
+                                style={{
+                                  left: '50%',
+                                  top: '-10px'
+                                }}
+                                initial={{
+                                  x: (Math.random() - 0.5) * 10,
+                                  y: 0,
+                                  opacity: 0,
+                                  scale: 0.2
+                                }}
+                                animate={{
+                                  y: 80 + Math.random() * 20,
+                                  x: (Math.random() - 0.5) * 40,
+                                  opacity: [0, 1, 1, 0],
+                                  scale: [0.2, 0.6, 0.8, 0.4],
+                                  rotate: Math.random() * 360
+                                }}
+                                transition={{
+                                  duration: 1.2 + Math.random() * 0.3,
+                                  delay: 0.8 + i * 0.1,
+                                  ease: [0.55, 0.055, 0.675, 0.19]
+                                }}
+                              >
+                                <div className="w-3 h-4 rounded-full bg-amber-800" />
+                              </motion.div>
+                            ))}
+
                             {/* Realistic seeds falling with physics */}
                             {[...Array(12)].map((_, i) => {
-                              const angle = (i - 6) * 8
-                              const initialX = Math.sin(angle * Math.PI / 180) * 40
-                              const initialY = -30
+                              const angle = (i - 6) * 15
+                              const spread = Math.sin(angle * Math.PI / 180) * 20
                               return (
                                 <motion.div
                                   key={i}
                                   className="absolute z-10"
                                   initial={{
-                                    x: initialX,
-                                    y: initialY,
+                                    x: spread,
+                                    y: -40,
                                     opacity: 0,
-                                    scale: 0.5,
+                                    scale: 0.3,
                                     rotate: 0
                                   }}
                                   animate={{
-                                    y: 200 + Math.random() * 20,
-                                    x: initialX + (Math.random() - 0.5) * 30,
+                                    y: 50 + Math.random() * 20,
+                                    x: spread + (Math.random() - 0.5) * 30,
                                     opacity: [0, 1, 1, 0.9, 0],
-                                    scale: [0.5, 0.8, 1, 0.9, 0.6],
+                                    scale: [0.3, 0.8, 1, 0.9, 0.6],
                                     rotate: [0, 180 + Math.random() * 180, 360 + Math.random() * 180, 540]
                                   }}
                                   transition={{
                                     duration: 1.5 + Math.random() * 0.5,
-                                    delay: i * 0.08,
+                                    delay: 0.5 + i * 0.08,
                                     ease: [0.55, 0.055, 0.675, 0.19], // Realistic gravity
                                     opacity: { times: [0, 0.1, 0.4, 0.7, 1] }
                                   }}
@@ -1900,19 +2219,19 @@ useEffect(() => {
                           <>
                             {/* Watering Can */}
                             <motion.div
-                              className="absolute -top-24 -left-8 z-20"
-                              initial={{ opacity: 0, x: -50, y: -50, rotate: -30 }}
+                              className="absolute bottom-10 -left-8 z-20"
+                              initial={{ opacity: 0, y: 50, scale: 0.8, rotate: 20 }}
                               animate={{
                                 opacity: 1,
-                                x: 0,
                                 y: 0,
+                                scale: 1,
                                 rotate: [0, -15, -20, -15, 0]
                               }}
-                              exit={{ opacity: 0, x: -50, y: -50 }}
+                              exit={{ opacity: 0, y: 50, scale: 0.8 }}
                               transition={{
                                 rotate: { duration: 2, repeat: 1 },
-                                x: { duration: 0.6, type: "spring", stiffness: 200 },
-                                y: { duration: 0.6, type: "spring", stiffness: 200 }
+                                y: { duration: 0.6, type: "spring", stiffness: 200 },
+                                scale: { duration: 0.4 }
                               }}
                             >
                               <svg width="100" height="120" viewBox="0 0 100 120" className="drop-shadow-2xl">
@@ -1945,8 +2264,8 @@ useEffect(() => {
                             {/* Realistic water stream with physics */}
                             {[...Array(30)].map((_, i) => {
                               const streamWidth = 20
-                              const baseX = 85
-                              const baseY = 35
+                              const baseX = 50
+                              const baseY = -20
                               const spread = (i - 15) * 1.5
                               return (
                                 <motion.div
@@ -1959,8 +2278,8 @@ useEffect(() => {
                                     scale: 0.3
                                   }}
                                   animate={{
-                                    y: 250 + (Math.random() * 30),
-                                    x: baseX + spread + (Math.random() - 0.5) * 15,
+                                    y: -50 - (Math.random() * 30),
+                                    x: baseX + spread + (Math.random() - 0.5) * 20,
                                     opacity: [0, 1, 1, 0.8, 0],
                                     scale: [0.3, 0.9, 1.1, 1, 0.7]
                                   }}
@@ -1995,13 +2314,13 @@ useEffect(() => {
                                 key={`splash-${i}`}
                                 className="absolute"
                                 initial={{
-                                  y: 200,
+                                  y: -50,
                                   x: (i - 5) * 20,
                                   opacity: 0,
                                   scale: 0
                                 }}
                                 animate={{
-                                  y: 200 + (Math.random() * 20 - 10),
+                                  y: -50 + (Math.random() * 20 - 10),
                                   x: (i - 5) * 20 + (Math.random() * 15 - 7.5),
                                   opacity: [0, 0.9, 0.6, 0],
                                   scale: [0, 2, 3, 0]
@@ -2022,7 +2341,7 @@ useEffect(() => {
                                 className="absolute rounded-full border-2 border-blue-400/30"
                                 style={{
                                   left: '50%',
-                                  top: '70%',
+                                  top: '30%',
                                   width: 0,
                                   height: 0
                                 }}
@@ -2049,80 +2368,62 @@ useEffect(() => {
                       <AnimatePresence>
                         {showSparkles && (
                           <>
-                            {/* Fertilizer Spreader */}
+                            {/* Fertilizer Box */}
                             <motion.div
-                              className="absolute -top-20 left-1/2 -translate-x-1/2 z-20"
-                              initial={{ opacity: 0, y: -50, x: '-50%' }}
+                              className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20"
+                              initial={{ opacity: 0, y: 50, scale: 0.8 }}
                               animate={{
                                 opacity: 1,
                                 y: 0,
+                                scale: 1,
                                 x: ['-50%', '-45%', '-55%', '-50%']
                               }}
-                              exit={{ opacity: 0, y: -50 }}
+                              exit={{ opacity: 0, y: 50, scale: 0.8 }}
                               transition={{
                                 x: { duration: 1, repeat: 1, ease: "easeInOut" },
-                                y: { duration: 0.6, type: "spring", stiffness: 200 }
+                                y: { duration: 0.6, type: "spring", stiffness: 200 },
+                                scale: { duration: 0.4 }
                               }}
                             >
                               <svg width="120" height="80" viewBox="0 0 120 80" className="drop-shadow-2xl">
-                                {/* Spreader body */}
-                                <rect x="20" y="30" width="80" height="40" fill="#fbbf24" rx="4" />
-                                <rect x="25" y="35" width="70" height="30" fill="#f59e0b" />
-                                {/* Holes for fertilizer */}
-                                {[...Array(6)].map((_, i) => (
-                                  <circle key={i} cx={35 + i * 10} cy="50" r="2" fill="#92400e" />
-                                ))}
-                                {/* Handle */}
-                                <rect x="15" y="45" width="8" height="20" fill="#78350f" rx="2" />
-                                {/* Fertilizer particles coming out */}
-                                {[...Array(3)].map((_, i) => (
-                                  <motion.circle
-                                    key={i}
-                                    cx={35 + i * 15}
-                                    cy="30"
-                                    r="3"
-                                    fill="#16a34a"
-                                    initial={{ opacity: 0, scale: 0 }}
-                                    animate={{
-                                      opacity: [0, 1, 0],
-                                      scale: [0, 1, 0],
-                                      y: [0, -10]
-                                    }}
-                                    transition={{
-                                      duration: 0.5,
-                                      delay: i * 0.1,
-                                      repeat: Infinity
-                                    }}
-                                  />
+                                {/* Box body */}
+                                <rect x="20" y="20" width="80" height="50" fill="#8B4513" rx="4" />
+                                <rect x="25" y="25" width="70" height="40" fill="#A0522D" />
+                                {/* Label */}
+                                <rect x="30" y="30" width="60" height="15" fill="#FFF8DC" rx="2" />
+                                <text x="60" y="42" fontSize="10" fill="#8B4513" fontWeight="bold" textAnchor="middle">FERTILIZER</text>
+                                {/* Handle/Opening */}
+                                <rect x="50" y="10" width="20" height="15" fill="#654321" rx="2" />
+                                {/* Fertilizer particles visible */}
+                                {[...Array(5)].map((_, i) => (
+                                  <circle key={i} cx={35 + i * 10} cy="55" r="3" fill="#16a34a" />
                                 ))}
                               </svg>
                             </motion.div>
 
-                            {/* Realistic fertilizer particles spreading */}
+                            {/* Realistic fertilizer particles dropping */}
                             {[...Array(40)].map((_, i) => {
-                              const angle = (i * 9) * Math.PI / 180
-                              const radius = 30 + (i % 4) * 15
-                              const speed = 1.5 + (i % 3) * 0.5
+                              const spread = (i - 20) * 3
                               return (
                                 <motion.div
                                   key={i}
                                   className="absolute z-10"
                                   style={{
                                     left: '50%',
-                                    top: '30%'
+                                    top: '80%'
                                   }}
                                   initial={{
                                     scale: 0,
                                     opacity: 0,
-                                    x: 0,
+                                    x: spread,
                                     y: 0,
                                     rotate: 0
                                   }}
                                   animate={{
                                     scale: [0, 1.5, 1.2, 0.8, 0],
                                     opacity: [0, 1, 1, 0.9, 0],
-                                    x: Math.cos(angle) * radius * speed,
-                                    y: Math.sin(angle) * radius * speed + 50,
+                                    x: spread + (Math.random() - 0.5) * 20,
+                                    y: -80 - Math.random() * 40,
                                     rotate: [0, 180, 360, 540]
                                   }}
                                   transition={{
@@ -2158,7 +2459,7 @@ useEffect(() => {
                                 className="absolute rounded-full"
                                 style={{
                                   left: '50%',
-                                  top: '50%',
+                                  top: '70%',
                                   width: 0,
                                   height: 0,
                                   background: `radial-gradient(circle, rgba(34, 197, 94, ${0.5 - i * 0.15}) 0%, transparent 70%)`
@@ -2565,8 +2866,8 @@ useEffect(() => {
                     {/* Single button section - moved below emotional messages */}
                   </div>
 
-                  {/* Right column: vertical year progress bar - only after watering is done */}
-                  {cultivationState !== 'sow' && cultivationState !== 'seed' && (
+                  {/* Right column: vertical year progress bar - only during growth phases */}
+                  {['seedling', 'sapling', 'young', 'tree'].includes(cultivationState) && (
                     <div className="flex flex-col items-center justify-center h-full">
                       <motion.div
                         initial={{ opacity: 0, x: 20 }}
@@ -2606,8 +2907,10 @@ useEffect(() => {
                   )}
                 </div>
 
-                {/* Mobile: Show right cards */}
-                <div className="lg:hidden mt-1 mb-1"><SideColumn cards={stageRightCards} align="right" /></div>
+                {/* Mobile: Show right cards for growth phases */}
+                {!['sow', 'seed', 'sprout'].includes(cultivationState) && (
+                  <div className="lg:hidden mt-1 mb-1"><SideColumn cards={stageRightCards} align="right" /></div>
+                )}
 
                 <div className="space-y-2 md:space-y-6 mt-1 md:mt-6">
                   {/* Enhanced Emotional Messages */}
@@ -2742,9 +3045,10 @@ useEffect(() => {
                       key="growing-message"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.9, ease: 'easeOut' }}
                       className="bg-white/10 backdrop-blur-sm rounded-xl md:rounded-2xl p-4 md:p-6 border border-white/20 shadow-lg"
                     >
-                      <p className="text-base md:text-lg text-white font-medium">
+                      <p className="text-sm md:text-lg text-white font-medium">
                         {timeElapsed < 1 && t('lifeBegins')}
                         {timeElapsed >= 1 && timeElapsed < 5 && t('seedlingGrows')}
                         {timeElapsed >= 5 && timeElapsed < 10 && t('saplingYears')}
@@ -2754,7 +3058,7 @@ useEffect(() => {
                         {timeElapsed >= 25 && t('decadesWaiting')}
                       </p>
 
-                      <p className="text-[10px] md:text-sm text-white/70 font-medium mt-1 md:mt-2">
+                      <p className="text-xs md:text-sm text-white/70 font-medium mt-1 md:mt-2">
                         ⏱️ <span className="text-green-400 font-semibold">{timeElapsed} {timeElapsed === 1 ? 'year' : 'years'}</span>
                       </p>
                     </motion.div>
@@ -2798,10 +3102,11 @@ useEffect(() => {
                 transition={{ duration: 0.5 }}
                 className="text-center space-y-1 md:space-y-4"
               >
-                <h2 className="text-lg md:text-3xl font-bold text-white">
-                  {t('harvestHeading')}
-                </h2>
-
+                <div className="relative z-20">
+                  <h2 className="text-lg md:text-3xl font-bold text-white">
+                    {t('harvestHeading')}
+                  </h2>
+                </div>
 
                 {/* Mobile: Show side cards at top */}
                 <div className="lg:hidden mb-1"><SideColumn cards={stageLeftCards} align="left" /></div>
@@ -3249,21 +3554,21 @@ useEffect(() => {
                 <div className="lg:hidden mt-1 mb-1"><SideColumn cards={stageRightCards} align="right" /></div>
 
                 {harvestReady && (
-  <div className="flex flex-col items-center gap-1 relative z-50 pointer-events-auto">
-    <FingerHint />
-    <motion.button
-      onClick={handleHarvest}
-      className="px-4 py-2 md:px-6 md:py-3
+                  <div className="flex flex-col items-center gap-1 relative z-50 pointer-events-auto">
+                    <FingerHint />
+                    <motion.button
+                      onClick={handleHarvest}
+                      className="px-4 py-2 md:px-6 md:py-3
         bg-[#c2410c] text-white rounded-lg font-semibold
         shadow-2xl shadow-red-500/30
         relative z-50 pointer-events-auto"
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.98 }}
-    >
-      {t('harvestButton')}
-    </motion.button>
-  </div>
-)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      {t('harvestButton')}
+                    </motion.button>
+                  </div>
+                )}
 
               </motion.div>
             )}
@@ -3278,9 +3583,11 @@ useEffect(() => {
                 transition={{ duration: 0.5 }}
                 className="text-center space-y-1 md:space-y-4"
               >
-                <h2 className="text-lg md:text-3xl font-bold text-white">
-                  {t('processingHeading')}
-                </h2>
+                <div className="relative z-20">
+                  <h2 className="text-lg md:text-3xl font-bold text-white">
+                    {t('processingHeading')}
+                  </h2>
+                </div>
 
 
                 {/* Mobile: Show side cards at top */}
@@ -3463,7 +3770,13 @@ useEffect(() => {
                           }}
                           className="w-full max-w-md flex justify-center"
                         >
-                          <PaperStackSVG className="w-32 h-44 sm:w-40 sm:h-56 md:w-64 md:h-80" />
+                          <motion.img
+                            src="images/paper.png"
+                            alt="Paper sheet"
+                            className="w-40 md:w-64 object-contain drop-shadow-2xl"
+                            animate={{ y: [0, -6, 0] }}
+                            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -3516,33 +3829,32 @@ useEffect(() => {
             {stage === 5 && (
               <motion.div
                 key="impact"
-                initial={{ opacity: 0, x: 50, scale: 0.95 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -50, scale: 0.95 }}
+                initial={{ x: 50, scale: 0.95 }}
+                animate={{ x: 0, scale: 1 }}
+                exit={{ x: -50, scale: 0.95 }}
                 transition={{
                   duration: 0.7,
                   type: "spring",
                   stiffness: 120,
-                  damping: 18,
-                  opacity: { duration: 0.5 }
+                  damping: 18
                 }}
                 className="text-center space-y-4"
               >
 
                 {/* Title */}
-                <motion.h2
-                  initial={{ opacity: 0, y: -30, scale: 0.9 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    delay: 0.2,
-                    type: "spring",
-                    stiffness: 150,
-                    damping: 15
-                  }}
-                  className="text-lg md:text-3xl font-bold text-white"
-                >
-                  {t('trueCost')}
-                </motion.h2>
+                <div className="relative z-20 flex justify-center">
+                  <motion.h2
+                    initial={{ y: -20, scale: 0.95 }}
+                    animate={{ y: 0, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 150, damping: 15 }}
+                    className="text-lg md:text-3xl font-bold text-white text-center"
+                  >
+                    {t('trueCost')}
+                  </motion.h2>
+                </div>
+
+
+
 
                 {/* Warning Box */}
                 <motion.div
@@ -3556,7 +3868,7 @@ useEffect(() => {
                   }}
                   className="bg-red-500/20 backdrop-blur-sm rounded-xl p-4 border border-red-400/30 shadow-lg"
                 >
-                  <p className="text-sm text-white/90">
+                  <p className="text-sm text-white/90 whitespace-pre-line">
                     {t('impactMessage')}
                   </p>
                   <p className="mt-2 text-sm md:text-base font-bold text-green-400 text-center">
@@ -3565,7 +3877,7 @@ useEffect(() => {
                 </motion.div>
 
                 {/* Center Diagram */}
-                <div className="relative flex justify-center py-10">
+                <div className="relative flex justify-center py-4">
                   <div className="relative flex items-center">
 
                     {/* Mobile – Impact Stats (LEFT of paper) */}
@@ -3601,7 +3913,13 @@ useEffect(() => {
                     </div>
 
                     {/* Paper Stack */}
-                    <PaperStackSVG className="w-40 md:w-64" />
+                    <motion.img
+                      src="images/paper.png"
+                      alt="Paper sheet"
+                      className="w-40 md:w-64 object-contain drop-shadow-2xl"
+                      animate={{ y: [0, -6, 0] }}
+                      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                    />
 
                     {/* Desktop Floating Cards */}
                     <div className="hidden md:block absolute -left-28 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
@@ -3627,41 +3945,9 @@ useEffect(() => {
 
                   </div>
                 </div>
+                {/* Spacer for CO₂ badge height */}
+                <div className="h-5 md:h-10" />
 
-
-                {/* Realization & Effort Message */}
-                <motion.div
-                  initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    delay: 0.5,
-                    type: "spring",
-                    stiffness: 120,
-                    damping: 15
-                  }}
-                  className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 md:p-6 
-              border border-white/20 shadow-lg"
-                >
-                  <div className="space-y-2 md:space-y-3 text-center">
-
-                    <p className="text-sm md:text-base font-semibold text-white">
-                      {t('realizeEffort')}
-                    </p>
-
-                    <p className="text-sm md:text-base font-light text-white/80">
-                      {t('yearsEffort')}
-                    </p>
-
-                    <p className="text-sm md:text-base font-light text-white/80">
-                      {t('consumptionStats')}
-                    </p>
-
-                    <p className="text-xs md:text-sm font-semibold text-green-400 mt-2">
-                      {t('chooseDigital')}
-                    </p>
-
-                  </div>
-                </motion.div>
                 {/* Measures Taken by the Plant */}
                 <motion.div
                   initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -3672,137 +3958,114 @@ useEffect(() => {
                     stiffness: 120,
                     damping: 15
                   }}
-                  className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 md:p-6 
+                  className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 md:p-6 mt-10
               border border-white/20 shadow-lg"
                 >
                   <h3 className="text-base md:text-xl font-bold text-white mb-3 text-center">
                     {t('measuresTaken')}
                   </h3>
+                  <h3 className="text-base md:text-xl text-white mb-3 text-center">
+                    {t('paperSavedPrefix')}{' '}
+                    <span className="text-green-400 font-bold">
+                      {t('paperSavedNumber')}
+                    </span>{' '}
+                    {t('paperSavedSuffix')}
+                  </h3>
 
-                  <div className="hidden md:grid gap-3 md:grid-cols-3">
-
-
-                    {/* OCR */}
-                    <div className="bg-blue-500/20 rounded-xl p-3 border border-blue-400/30">
-                      <p className="font-semibold text-sm text-blue-300 mb-1">
-                        {t('ocrTitle')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('ocrDesc1')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('ocrDesc2')}
-                      </p>
-                    </div>
-
-                    {/* QAlert */}
-                    <div className="bg-green-500/20 rounded-xl p-3 border border-green-400/30">
-                      <p className="font-semibold text-sm text-green-300 mb-1">
-                        {t('qalertTitle')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('qalertDesc1')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('qalertDesc2')}
-                      </p>
-                    </div>
-
-                    {/* Shift Handover */}
-                    <div className="bg-orange-500/20 rounded-xl p-3 border border-orange-400/30">
-                      <p className="font-semibold text-sm text-orange-300 mb-1">
-                        {t('shiftHandoverTitle')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('shiftHandoverDesc1')}
-                      </p>
-                      <p className="text-xs text-white/80">
-                        {t('shiftHandoverDesc2')}
-                      </p>
-                    </div>
-
+                  <div className="text-center">
+                    <button
+                      onClick={() => {
+                        setShowSlideshow(true)
+                        setCurrentSlide(0)
+                      }}
+                      className="px-6 py-3 bg-green-500/20 hover:bg-green-500/30 text-green-300 rounded-lg border border-green-400/30 transition-colors font-semibold"
+                    >
+                      {t('explorePaperless')}
+                    </button>
+                    <p className="mt-2 text-white/70">For more details contact MFD1</p>
                   </div>
                 </motion.div>
-                {/* Mobile – Measures Taken */}
 
-                <div className="md:hidden mt-4 space-y-2 px-4">
-
-                  <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-3 border border-white/20">
-                    <p className="text-xs font-bold text-blue-300 mb-1">
-                      {t('ocrTitle')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('ocrDesc1')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('ocrDesc2')}
-                    </p>
-                  </div>
-
-                  <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-3 border border-white/20">
-                    <p className="text-xs font-bold text-green-300 mb-1">
-                      {t('qalertTitle')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('qalertDesc1')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('qalertDesc2')}
-                    </p>
-                  </div>
-
-                  <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-3 border border-white/20">
-                    <p className="text-xs font-bold text-orange-300 mb-1">
-                      {t('shiftHandoverTitle')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('shiftHandoverDesc1')}
-                    </p>
-                    <p className="text-[10px] text-white/80">
-                      {t('shiftHandoverDesc2')}
-                    </p>
-                  </div>
-
+                <div className="space-y-8">
                 </div>
 
-                {/* Microsoft Form */}
-                <div className="pt-6 border-t">
-                  <h3 className="font-bold text-white">{t('shareIdeas')}</h3>
-                  <p className="text-sm text-white/80 mb-4">
-                    {t('conserveQuestion')}
-                  </p>
+                <div className="relative z-10 p-8 md:p-12 space-y-8 text-white">
+                  {/* Microsoft Form */}
+                  <div className="pt-6 border-t text-white opacity-100">
+                    <h3 className="font-bold !text-white !opacity-100">
+                      {t('shareIdeas')}
+                    </h3>
+                    <p className="text-sm mt-1 !text-white !opacity-100">
+                      {t('conserveQuestion')}
+                    </p>
+                    <p className="text-sm mt-1 !text-white !opacity-100">
+                      {t('ideaPlaceholder')}
+                    </p>
 
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 overflow-hidden">
-                    <iframe
-                      src="https://forms.office.com/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAMAADyFwyNUM0E5T0cyS1ZFWTZRRUI2WjFBQ0lLRVgyTC4u&embed=true"
-                      className="w-full h-[400px]"
-                      title="Paper Conservation Feedback Form"
-                    />
+                    
+
+                    <div className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 overflow-hidden mt-4">
+                      <iframe
+                        src="https://forms.office.com/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAMAADyFwyNUM0E5T0cyS1ZFWTZRRUI2WjFBQ0lLRVgyTC4u&embed=true"
+                        className="w-full h-[400px]"
+                        title="Paper Conservation Feedback Form"
+                      />
+                    </div>
+                  </div>
+                  {/* Restart */}
+                  <div className="flex flex-col items-center gap-2 pt-6">
+                    <FingerHint />
+                    <motion.button
+                      onClick={() => setStage(1)}
+                      className="px-8 py-3 bg-[#15803d] text-white rounded-lg font-semibold"
+                      whileHover={{ scale: 1.05 }}
+                    >
+                      {t('experienceAgain')}
+                    </motion.button>
                   </div>
                 </div>
-
-                {/* Restart */}
-                <div className="flex flex-col items-center gap-2 pt-6">
-                  <FingerHint />
-                  <motion.button
-                    onClick={() => setStage(1)}
-                    className="px-8 py-3 bg-[#15803d] text-white rounded-lg font-semibold"
-                    whileHover={{ scale: 1.05 }}
-                  >
-                    {t('experienceAgain')}
-                  </motion.button>
-                </div>
-
               </motion.div>
 
             )}
 
-          </AnimatePresence>
 
+
+            {/* Image Expansion Modal */}
+            {expandedImage && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                onClick={() => setExpandedImage(null)}
+              >
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  className="relative max-w-4xl max-h-full"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <img
+                    src={expandedImage}
+                    alt="Expanded"
+                    className="max-w-full max-h-full object-contain rounded-lg"
+                  />
+                  <button
+                    onClick={() => setExpandedImage(null)}
+                    className="absolute top-2 right-2 bg-black/50 text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-black/70 transition-colors"
+                  >
+                    ✕
+                  </button>
+                </motion.div>
+              </motion.div>
+            )}
+
+          </AnimatePresence>
         </motion.div>
-      </div>
-</div>
+
+      </div >
+    </div >
   )
 }
 export default App
-
