@@ -3851,6 +3851,8 @@ function App() {
                   >
                     {t('trueCost')}
                   </motion.h2>
+
+                  
                 </div>
 
 
@@ -3876,75 +3878,92 @@ function App() {
                   </p>
                 </motion.div>
 
-                {/* Center Diagram */}
                 <div className="relative flex justify-center py-4">
-                  <div className="relative flex items-center">
+  <div className="relative flex items-center">
 
-                    {/* Mobile – Impact Stats (LEFT of paper) */}
-                    <div className="md:hidden mr-3 space-y-2 w-28">
+    {/* Mobile – Impact Stats */}
+    <div className="md:hidden mr-3 space-y-2 w-28">
+      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
+        <p className="text-[9px] uppercase text-white/70 font-semibold">
+          {t('sheetsProduced')}
+        </p>
+        <p className="text-sm font-bold text-white">
+          ≈ <AnimatedCounter value={8000} />
+        </p>
+      </div>
 
-                      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
-                        <p className="text-[9px] uppercase text-white/70 font-semibold">
-                          {t('sheetsProduced')}
-                        </p>
-                        <p className="text-sm font-bold text-white">
-                          ≈ <AnimatedCounter value={8000} />
-                        </p>
-                      </div>
+      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
+        <p className="text-[9px] uppercase text-white/70 font-semibold">
+          {t('waterConsumed')}
+        </p>
+        <p className="text-sm font-bold text-blue-300">
+          ≈ <AnimatedCounter value={80000} /> L
+        </p>
+      </div>
 
-                      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
-                        <p className="text-[9px] uppercase text-white/70 font-semibold">
-                          {t('waterConsumed')}
-                        </p>
-                        <p className="text-sm font-bold text-blue-300">
-                          ≈ <AnimatedCounter value={80000} /> L
-                        </p>
-                      </div>
+      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
+        <p className="text-[9px] uppercase text-white/70 font-semibold">
+          {t('co2Emitted')}
+        </p>
+        <p className="text-sm font-bold text-orange-300">
+          ≈ <AnimatedCounter value={45} /> kg
+        </p>
+      </div>
+    </div>
 
-                      <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow-lg p-2 border border-white/20 text-center">
-                        <p className="text-[9px] uppercase text-white/70 font-semibold">
-                          {t('co2Emitted')}
-                        </p>
-                        <p className="text-sm font-bold text-orange-300">
-                          ≈ <AnimatedCounter value={45} /> kg
-                        </p>
-                      </div>
+    {/* Paper Stack */}
+    <motion.img
+      src="images/paper.png"
+      alt="Paper sheet"
+      className="w-40 md:w-64 object-contain drop-shadow-2xl z-10"
+      animate={{ y: [0, -6, 0] }}
+      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+    />
 
-                    </div>
+    {/* LEFT SIDE IMAGE */}
+    <motion.img
+      src="images/bosch.png"
+      alt="Bosch"
+      className="
+        hidden md:block
+        absolute
+        -left-56
+        top-1/2 -translate-y-1/2
+        w-32
+        object-contain
+        opacity-70
+        drop-shadow-xl
+        z-0
+      "
+      animate={{ y: [0, -4, 0] }}
+      transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+    />
 
-                    {/* Paper Stack */}
-                    <motion.img
-                      src="images/paper.png"
-                      alt="Paper sheet"
-                      className="w-40 md:w-64 object-contain drop-shadow-2xl"
-                      animate={{ y: [0, -6, 0] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                    />
+    {/* Desktop Floating Cards */}
+    <div className="hidden md:block absolute -left-28 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
+      <p className="text-xs text-white/70">{t('sheetsProduced')}</p>
+      <p className="text-xl font-bold text-white">
+        ≈ <AnimatedCounter value={8000} />
+      </p>
+    </div>
 
-                    {/* Desktop Floating Cards */}
-                    <div className="hidden md:block absolute -left-28 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
-                      <p className="text-xs text-white/70">{t('sheetsProduced')}</p>
-                      <p className="text-xl font-bold text-white">
-                        ≈ <AnimatedCounter value={8000} />
-                      </p>
-                    </div>
+    <div className="hidden md:block absolute -right-28 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
+      <p className="text-xs text-white/70">{t('waterConsumed')}</p>
+      <p className="text-xl font-bold text-blue-300">
+        ≈ <AnimatedCounter value={80000} /> L
+      </p>
+    </div>
 
-                    <div className="hidden md:block absolute -right-28 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
-                      <p className="text-xs text-white/70">{t('waterConsumed')}</p>
-                      <p className="text-xl font-bold text-blue-300">
-                        ≈ <AnimatedCounter value={80000} /> L
-                      </p>
-                    </div>
+    <div className="hidden md:block absolute left-1/2 -translate-x-1/2 -bottom-16 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
+      <p className="text-xs text-white/70">{t('co2Emitted')}</p>
+      <p className="text-xl font-bold text-orange-300">
+        ≈ <AnimatedCounter value={45} /> kg
+      </p>
+    </div>
 
-                    <div className="hidden md:block absolute left-1/2 -translate-x-1/2 -bottom-16 bg-white/10 backdrop-blur-sm p-3 rounded-xl shadow-lg border border-white/20">
-                      <p className="text-xs text-white/70">{t('co2Emitted')}</p>
-                      <p className="text-xl font-bold text-orange-300">
-                        ≈ <AnimatedCounter value={45} /> kg
-                      </p>
-                    </div>
+  </div>
+</div>
 
-                  </div>
-                </div>
                 {/* Spacer for CO₂ badge height */}
                 <div className="h-5 md:h-10" />
 
@@ -4006,7 +4025,7 @@ function App() {
 
                     <div className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 overflow-hidden mt-4">
                       <iframe
-                        src="https://forms.office.com/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAMAADyFwyNUM0E5T0cyS1ZFWTZRRUI2WjFBQ0lLRVgyTC4u&embed=true"
+                        src="" // Replace with your Microsoft Form URL
                         className="w-full h-[400px]"
                         title="Paper Conservation Feedback Form"
                       />
